@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>لوحة تحكم | متجر زين</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  <!-- Bootstrap + Google Font -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f2f2f2;
+    }
+
+    .navbar {
+      background-color: #212529;
+    }
+
+    .navbar-brand {
+      font-weight: bold;
+      font-size: 1.5rem;
+    }
+
+    .form-section {
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .product-img-preview {
+      height: 180px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .product-card {
+      border: none;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .product-card img {
+      height: 200px;
+      object-fit: cover;
+    }
+
+    .footer {
+      background-color: #343a40;
+      color: white;
+      text-align: center;
+      padding: 20px 0;
+      margin-top: 50px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ✅ Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark">
+  <div class="container">
+    <a class="navbar-brand" href="#">🛒 لوحة تحكم زين</a>
+    <button class="btn btn-danger ms-auto" onclick="logout()">تسجيل الخروج</button>
+  </div>
+</nav>
+
+<!-- ✅ Main Content -->
+<div class="container py-5">
+
+  <!-- ✅ Add Category Form -->
+  <div class="form-section mb-5">
+    <h3 class="fw-bold mb-4 text-center">📁 إضافة قسم جديد</h3>
+    <form id="categoryForm">
+      <div class="mb-3">
+        <label class="form-label">اسم القسم</label>
+        <input type="text" class="form-control" id="categoryName" required>
+      </div>
+      <button type="submit" class="btn btn-primary w-100">➕ إضافة القسم</button>
+    </form>
+  </div>
+
+  <!-- ✅ Add Product Form -->
+  <div class="form-section mb-5">
+    <h3 class="fw-bold mb-4 text-center">📦 إضافة منتج جديد</h3>
+    <form id="productForm">
+      <div class="mb-3">
+        <label class="form-label">اسم المنتج</label>
+        <input type="text" class="form-control" id="productName" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">الوصف</label>
+        <textarea class="form-control" id="productDescription" required></textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">السعر ($)</label>
+        <input type="number" class="form-control" id="productPrice" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">القسم</label>
+        <select class="form-select" id="productCategory" required>
+          <option value="">اختر القسم</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">صورة المنتج (من الجهاز)</label>
+        <input type="file" class="form-control" id="productImage" accept="image/*" required>
+        <img id="imagePreview" class="product-img-preview d-none" alt="معاينة الصورة">
+      </div>
+      <button type="submit" class="btn btn-success w-100">➕ إضافة المنتج</button>
+    </form>
+  </div>
+
+  <!-- ✅ Products List -->
+  <h4 class="fw-bold mb-4 text-center">🗂 المنتجات الحالية</h4>
+  <div class="row g-4" id="productsContainer"></div>
+
+  <!-- ✅ Orders Section -->
+  <h4 class="fw-bold mb-4 text-center">📦 الطلبات الواردة</h4>
+  <div class="table-responsive mb-5">
+    <table class="table table-bordered table-striped bg-white">
+      <thead class="table-dark">
+        <tr>
+          <th>اسم الزبون</th>
+          <th>المنتجات</th>
+          <th>المجموع ($)</th>
+          <th>طريقة الدفع</th>
+          <th>طريقة الاستلام</th>
+        </tr>
+      </thead>
+      <tbody id="ordersTableBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ✅ Footer -->
+<div class="footer">
+  <div class="container">
+    <p>جميع الحقوق محفوظة &copy; متجر زين 2025</p>
+  </div>
+</div>
+
+<!-- ✅ Script -->
+<script>
+  // التحقق من تسجيل الدخول
+  if (localStorage.getItem("isAdminLoggedIn") !== "true") {
+    window.location.href = "login.html";
+  }
+
+  // عناصر الصفحة
+  const productForm = document.getElementById("productForm");
+  const categoryForm = document.getElementById("categoryForm");
+  const categoryNameInput = document.getElementById("categoryName");
+  const categorySelect = document.getElementById("productCategory");
+  const productsContainer = document.getElementById("productsContainer");
+  const imageInput = document.getElementById("productImage");
+  const imagePreview = document.getElementById("imagePreview");
+
+  // البيانات من localStorage
+  let products = JSON.parse(localStorage.getItem("products")) || [];
+  let categories = JSON.parse(localStorage.getItem("categories")) || [];
+
+  // حفظ الأقسام
+  function saveCategories() {
+    localStorage.setItem("categories", JSON.stringify(categories));
+  }
+
+  // عرض الأقسام بالقائمة المنسدلة
+  function renderCategories() {
+    categorySelect.innerHTML = '<option value="">اختر القسم</option>';
+    categories.forEach(cat => {
+      const option = document.createElement("option");
+      option.value = cat.id;
+      option.textContent = cat.name;
+      categorySelect.appendChild(option);
+    });
+  }
+
+  // إضافة قسم
+  categoryForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = categoryNameInput.value.trim();
+    if (name === "") return;
+    const newCategory = {
+      id: Date.now(),
+      name
+    };
+    categories.push(newCategory);
+    saveCategories();
+    renderCategories();
+    categoryForm.reset();
+  });
+
+  // حفظ المنتجات
+  function saveProducts() {
+    localStorage.setItem("products", JSON.stringify(products));
+  }
+
+  // عرض المنتجات
+  function renderProducts() {
+    productsContainer.innerHTML = "";
+    products.forEach((product, index) => {
+      const category = categories.find(cat => cat.id === product.categoryId);
+      const categoryName = category ? category.name : "غير محدد";
+      const col = document.createElement("div");
+      col.className = "col-lg-4 col-md-6";
+      col.innerHTML = `
+        <div class="card product-card">
+          <img src="${product.image}" class="card-img-top" alt="${product.name}">
+          <div class="card-body">
+            <h5 class="card-title">${product.name}</h5>
+            <p class="card-text">${product.description}</p>
+            <p><strong>السعر: $${product.price}</strong></p>
+            <p class="text-muted">القسم: ${categoryName}</p>
+            <button class="btn btn-danger w-100" onclick="deleteProduct(${index})">🗑 حذف</button>
+          </div>
+        </div>
+      `;
+      productsContainer.appendChild(col);
+    });
+  }
+
+  // حذف منتج
+  function deleteProduct(index) {
+    if (confirm("هل أنت متأكد من حذف المنتج؟")) {
+      products.splice(index, 1);
+      saveProducts();
+      renderProducts();
+    }
+  }
+
+  // إضافة منتج
+  productForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const file = imageInput.files[0];
+    const reader = new FileReader();
+    reader.onload = function () {
+      const newProduct = {
+        id: Date.now(),
+        name: productForm.productName.value.trim(),
+        description: productForm.productDescription.value.trim(),
+        price: parseFloat(productForm.productPrice.value),
+        categoryId: parseInt(productForm.productCategory.value),
+        image: reader.result
+      };
+      products.push(newProduct);
+      saveProducts();
+      renderProducts();
+      productForm.reset();
+      imagePreview.classList.add("d-none");
+    };
+    if (file) {
+      reader.readAsDataURL(file);
+    }
+  });
+
+  // عرض معاينة الصورة
+  imageInput.addEventListener("change", () => {
+    const file = imageInput.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        imagePreview.src = reader.result;
+        imagePreview.classList.remove("d-none");
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  // عرض الطلبات
+  function renderOrders() {
+    const orders = JSON.parse(localStorage.getItem("orders")) || [];
+    const tbody = document.getElementById("ordersTableBody");
+    tbody.innerHTML = "";
+
+    orders.forEach(order => {
+      const productList = order.cart.map(item =>
+        ${item.name} × ${item.quantity} ($${item.price})
+      ).join("<br>");
+
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${order.customerName || "غير معروف"}</td>
+        <td>${productList}</td>
+        <td>$${order.totalAmount.toFixed(2)}</td>
+        <td>${order.paymentMethod}</td>
+        <td>${order.deliveryMethod}</td>
+      `;
+      tbody.appendChild(row);
+    });
+  }
+
+  // تسجيل الخروج
+  function logout() {
+    localStorage.removeItem("isAdminLoggedIn");
+    window.location.href = "login.html";
+  }
+
+  // تحميل البيانات عند فتح الصفحة
+  renderCategories();
+  renderProducts();
+  renderOrders();
+</script>
+
+</body>
+</html>
